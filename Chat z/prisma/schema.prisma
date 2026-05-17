@@ -1,0 +1,110 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  name          String   @default("Guest")
+  email         String?
+  avatar        String?
+  xp            Int      @default(0)
+  level         Int      @default(1)
+  streak        Int      @default(0)
+  lastActiveAt  DateTime @default(now())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  quizzes       Quiz[]
+  attempts      Attempt[]
+  badges        Badge[]
+  reviews       ReviewItem[]
+}
+
+model Quiz {
+  id          String     @id @default(cuid())
+  title       String
+  description String?
+  sourceType  String     @default("text")
+  sourceName  String?
+  content     String
+  difficulty  String     @default("mixed")
+  numQuestions Int       @default(10)
+  questionTypes String   @default("mcq,true_false,fill_blank")
+  timeLimit   Int?
+  tags        String     @default("")
+  isPublic    Boolean    @default(false)
+  quizFormat  String     @default("standard") // standard, flashcard, timed, survival
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  userId      String?
+  user        User?      @relation(fields: [userId], references: [id])
+  questions   Question[]
+  attempts    Attempt[]
+}
+
+model Question {
+  id           String   @id @default(cuid())
+  quizId       String
+  questionType String   @default("mcq")
+  question     String
+  options      String?
+  correctAnswer String
+  explanation  String?
+  difficulty   String   @default("medium")
+  order        Int      @default(0)
+  quiz         Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  answers      Answer[]
+  reviews      ReviewItem[]
+}
+
+model Attempt {
+  id          String   @id @default(cuid())
+  quizId      String
+  userId      String?
+  score       Int      @default(0)
+  totalPoints Int      @default(0)
+  timeSpent   Int      @default(0)
+  xpEarned    Int      @default(0)
+  comboMax    Int      @default(0)
+  format      String   @default("standard")
+  completedAt DateTime @default(now())
+  quiz        Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  user        User?    @relation(fields: [userId], references: [id])
+  answers     Answer[]
+}
+
+model Answer {
+  id          String   @id @default(cuid())
+  attemptId   String
+  questionId  String
+  userAnswer  String
+  isCorrect   Boolean  @default(false)
+  timeSpent   Int      @default(0)
+  attempt     Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question    Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+}
+
+model Badge {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String   // first_perfect, streak_7, quiz_50, speed_demon, etc.
+  name      String
+  icon      String
+  earnedAt  DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ReviewItem {
+  id             String   @id @default(cuid())
+  userId         String
+  questionId     String
+  box            Int      @default(1) // Leitner box 1-5
+  nextReviewAt   DateTime @default(now())
+  lastReviewedAt DateTime @default(now())
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question       Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+}
